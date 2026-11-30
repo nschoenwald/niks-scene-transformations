@@ -11,10 +11,10 @@
   "url": "https://github.com/nschoenwald/niks-scene-transformations",
   "bugs": "https://github.com/nschoenwald/niks-scene-transformations/issues",
   "changelog": "https://github.com/nschoenwald/niks-scene-transformations/blob/main/CHANGELOG.md",
-  "version": "14.5.2",
+  "version": "14.5.3",
   "compatibility": {
     "minimum": "14",
-    "verified": "14",
+    "verified": "14.371",
     "maximum": "14"
   },
   "esmodules": [

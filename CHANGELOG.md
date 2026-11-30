@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Scene Transformations (`niks-scene-transformations`)** are documented in this file.
 
+## [14.5.3] - 2026-11-30
+### Changed
+- **Foundry 14.371**: Verified with Foundry 14.371. Nothing else changes.
+
 ## [14.5.2] - 2026-11-26
 ### Fixed
 - **Other game systems**: The Transform tab now works in systems that bring their own Scene Configuration window, such as Daggerheart. Before, the tab was empty except for the save button.
