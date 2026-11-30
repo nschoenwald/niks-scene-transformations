@@ -4,6 +4,8 @@
 [![Systems](https://img.shields.io/badge/Systems-Any-blue.svg)](https://foundryvtt.com/packages/systems)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Latest Release](https://img.shields.io/github/v/release/nschoenwald/niks-scene-transformations?color=purple)](https://github.com/nschoenwald/niks-scene-transformations/releases/latest)
+[![Latest Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-scene-transformations/latest/module.zip?label=latest%20downloads)](https://github.com/nschoenwald/niks-scene-transformations/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-scene-transformations/module.zip?label=total%20downloads)](https://github.com/nschoenwald/niks-scene-transformations/releases)
 
 Rotate, mirror, crop or extend a scene, change its grid size, attach another scene to it or extract part of it into a new scene, without rebuilding anything. Every token, wall, door, light, sound, tile, drawing, journal note and region moves along, so everything stays exactly where it belongs on the map. Works with **any game system** in **Foundry VTT v14**.
 
