@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Scene Transformations (`niks-scene-transformations`)** are documented in this file.
 
+## [14.5.4] - 2026-12-06
+### Changed
+- **French translation**: The last string was reviewed by Kameleau. Thank you!
+
 ## [14.5.3] - 2026-11-30
 ### Changed
 - **Foundry 14.371**: Verified with Foundry 14.371. Nothing else changes.

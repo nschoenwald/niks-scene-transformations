@@ -2,6 +2,7 @@
   "niks-scene-transformations": {
     "Tab": {
       "Label": "Transformer",
+      "Misc": "Divers",
       "Intro": "Ajouter ou supprimer de l'espace, faire pivoter ou refléter la scène, modifier la taille de sa grille, attacher une autre scène ou extraire une zone vers une nouvelle scène. Les tokens, murs, portes, lumières, sons, tuiles, dessins, notes et régions suivent le mouvement ; tout reste à sa place sur la carte. Les modifications sont enregistrées immédiatement."
     },
     "Mode": {
