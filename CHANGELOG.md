@@ -2,6 +2,27 @@
 
 All notable changes to **Nik's Scene Transformations (`niks-scene-transformations`)** are documented in this file.
 
+## [14.6.0] - 2026-12-23
+### Added
+- **Create Missing Levels**: When you attach a scene that has more levels than this one, the missing levels are now added. Before, everything on them ended up on an existing level. Untick the new option to keep the old behavior.
+- **Undo for Compendium Scenes**: Backup copies of scenes in a compendium can now be restored from the Transform tab.
+
+### Changed
+- **Foundry 14.371**: This version needs Foundry 14.371 or newer.
+- **Faster**: Choosing an area to extract is much smoother on large scenes, and opening a scene's **Configure** window no longer loads its map images until you open the **Transform** tab.
+- **Extract an Area**: The new scene is created in one step, instead of as a full copy that is then cut down.
+- **Preview**: Shows exactly what will be applied, also on hexagonal grids, where space is rounded to whole hexes.
+
+### Fixed
+- **Cut Images**: Maps that an earlier transformation had turned into tiles, rotated or mirrored them are now cut too when you remove space or extract an area. Before, the whole map stayed.
+- **Changes While Applying**: Tokens moved while a backup is made or images are cut no longer jump back.
+- **Safer Deleting**: If saving a transformation fails, nothing is deleted any more.
+- **Attach Another Scene**: Regions attached to tokens, such as auras, stay attached to the copied tokens. Teleporters within the attached scene work in the copy. The light of tokens is converted when the scenes measure grid spaces differently.
+- **Roofs and Maps on Levels Without Limits**: Foreground images no longer end up below tokens, and backgrounds no longer cover tiles below ground.
+- **Fog Overlays**: Small overlay images that repeat across the scene are no longer cut, which left visible seams.
+- **Animated Maps**: Videos keep their sound when the map becomes a tile.
+- **Change the Grid Size**: Thin lines of drawings no longer disappear when the grid gets smaller.
+
 ## [14.5.4] - 2026-12-06
 ### Changed
 - **French translation**: The last string was reviewed by Kameleau. Thank you!

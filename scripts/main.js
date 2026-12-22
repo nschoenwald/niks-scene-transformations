@@ -1,10 +1,13 @@
 import { MODULE_ID } from './config.js';
 import { registerSceneConfigTab } from './scene-config-tab.js';
+import { findBackup, loadBackup, restoreBackup } from './backups.js';
 import {
-  MIRRORS, ROTATIONS, SIDES, buildSceneUpdate, canExtract, canRotate, countOutside, extractGrid, extractScene,
-  findBackup, planCrop, planExtract, planGridSize, planMirror, planPadding, planResize, planRotation, planStitch,
-  restoreBackup, transformScene,
-} from './transform.js';
+  MIRRORS, ROTATIONS, SIDES, canExtract, canRotate, extractGrid, planCrop, planExtract, planGridSize, planMirror,
+  planPadding, planResize, planRotation, planStitch,
+} from './plans.js';
+import { buildSceneUpdate, countOutside } from './scene-update.js';
+import { missingLevels } from './stitch.js';
+import { extractScene, transformScene } from './transform.js';
 
 Hooks.once('init', () => {
   game.settings.register(MODULE_ID, 'imageFolder', {
@@ -39,6 +42,8 @@ Hooks.once('init', () => {
     countOutside,
     transformScene,
     findBackup,
+    loadBackup,
+    missingLevels,
     restoreBackup,
     /**
      * Rotate a scene clockwise by 90, 180 or 270 degrees.
@@ -81,7 +86,8 @@ Hooks.once('init', () => {
      * Attach a copy of another scene to one side of a scene.
      * @param {Scene} scene
      * @param {Scene} other
-     * @param {object} [placement]  `side`, `align`, `gap`, `offset` and `tokens`, see {@link planStitch}.
+     * @param {object} [placement]  `side`, `align`, `gap`, `offset`, `tokens` and `createLevels`, see
+     *                              {@link planStitch}.
      * @param {object} [options]    See {@link transformScene}.
      */
     stitchScenes: (scene, other, placement, options) => transformScene(scene, planStitch(scene, other, placement),

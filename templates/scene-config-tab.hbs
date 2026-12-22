@@ -150,6 +150,14 @@
             </div>
             <p class="hint">{{localize "niks-scene-transformations.Stitch.Hint"}}</p>
         </div>
+        <div class="form-group" data-nst-levels hidden>
+            <label for="{{rootId}}-nst-levels">{{localize "niks-scene-transformations.Stitch.CreateLevels"}}</label>
+            <div class="form-fields">
+                <input type="checkbox" id="{{rootId}}-nst-levels" data-nst="createLevels" checked>
+            </div>
+            <p class="hint">{{localize "niks-scene-transformations.Stitch.CreateLevelsHint"}}
+                <strong data-nst-missing-levels></strong></p>
+        </div>
         <p class="nst-warning" data-nst-stitch-error hidden></p>
     </fieldset>
 

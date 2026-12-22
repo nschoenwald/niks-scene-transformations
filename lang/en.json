@@ -61,7 +61,9 @@
       "Offset": "Shift along the side",
       "SpacingHint": "In grid spaces. The gap leaves empty space between the two maps; the shift moves the attached map along the side, negative numbers toward the top or left.",
       "Tokens": "Copy its tokens",
-      "Hint": "This scene grows to fit both maps. The other scene's map, walls, lights, sounds, notes, tiles, drawings, regions and, if ticked, tokens are copied in, scaled to this scene's grid size. The other scene isn't changed."
+      "Hint": "This scene grows to fit both maps. The other scene's map, walls, lights, sounds, notes, tiles, drawings, regions and, if ticked, tokens are copied in, scaled to this scene's grid size. The other scene isn't changed.",
+      "CreateLevels": "Create missing levels",
+      "CreateLevelsHint": "The attached scene has levels without a counterpart here. If ticked, they are added to this scene. Otherwise everything on them goes to an existing level. Missing:"
     },
     "Extract": {
       "Legend": "Extract an Area",
@@ -142,6 +144,7 @@
       "InvalidPadding": "Space must be given in whole grid spaces.",
       "NoPadding": "Enter how many grid spaces to add or remove on at least one side.",
       "NotGM": "Only a Gamemaster can transform scenes.",
+      "SceneChanged": "The scene was changed in the meantime. Nothing was transformed, please try again.",
       "Failed": "Transforming the scene failed: {error}",
       "InvalidGridSize": "The grid size must be a whole number of pixels, {min} or more.",
       "SameGridSize": "Enter a grid size different from the current one.",

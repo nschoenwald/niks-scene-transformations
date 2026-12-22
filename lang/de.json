@@ -61,7 +61,9 @@
       "Offset": "Entlang der Seite verschieben",
       "SpacingHint": "In Rasterfeldern. Die Lücke lässt leeren Raum zwischen den beiden Karten; die Verschiebung bewegt die angefügte Karte entlang der Seite, negative Zahlen nach oben bzw. links.",
       "Tokens": "Ihre Token kopieren",
-      "Hint": "Diese Szene wächst, bis beide Karten passen. Karte, Wände, Lichter, Klänge, Notizen, Kacheln, Zeichnungen, Regionen und, falls angehakt, Token der anderen Szene werden hineinkopiert und auf die Rastergröße dieser Szene skaliert. Die andere Szene bleibt unverändert."
+      "Hint": "Diese Szene wächst, bis beide Karten passen. Karte, Wände, Lichter, Klänge, Notizen, Kacheln, Zeichnungen, Regionen und, falls angehakt, Token der anderen Szene werden hineinkopiert und auf die Rastergröße dieser Szene skaliert. Die andere Szene bleibt unverändert.",
+      "CreateLevels": "Fehlende Ebenen erstellen",
+      "CreateLevelsHint": "Die angefügte Szene hat Ebenen, zu denen es hier kein Gegenstück gibt. Falls angehakt, werden sie dieser Szene hinzugefügt. Sonst landet alles darauf auf einer vorhandenen Ebene. Es fehlen:"
     },
     "Extract": {
       "Legend": "Bereich auslagern",
@@ -142,6 +144,7 @@
       "InvalidPadding": "Raum muss in ganzen Rasterfeldern angegeben werden.",
       "NoPadding": "Gib für mindestens eine Seite an, wie viele Rasterfelder hinzugefügt oder entfernt werden sollen.",
       "NotGM": "Nur eine SL kann Szenen transformieren.",
+      "SceneChanged": "Die Szene wurde zwischenzeitlich geändert. Es wurde nichts transformiert, bitte versuche es erneut.",
       "Failed": "Transformation der Szene fehlgeschlagen: {error}",
       "InvalidGridSize": "Die Rastergröße muss eine ganze Zahl an Pixeln sein, mindestens {min}.",
       "SameGridSize": "Gib eine andere Rastergröße als die aktuelle ein.",

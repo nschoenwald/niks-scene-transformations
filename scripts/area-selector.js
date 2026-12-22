@@ -1,4 +1,4 @@
-import { extractGrid } from './transform.js';
+import { extractGrid } from './plans.js';
 
 /**
  * Choosing an area of grid spaces in the Transform tab's preview, for extracting it to a new scene.

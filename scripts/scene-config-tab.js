@@ -1,10 +1,13 @@
-import { MODULE_ID, TAB_ID, loc } from './config.js';
+import { MODULE_ID, PLACEABLES, TAB_ID, TransformError, loc } from './config.js';
+import { readArea, wireAreaSelector } from './area-selector.js';
+import { loadBackup, restoreBackup } from './backups.js';
 import {
-  MIRRORS, TransformError, buildSceneUpdate, canExtract, canRotate, countOutside, extractScene, findBackup,
-  gridStep, planExtract, planGridSize, planMirror, planResize, planRotation, planStitch, restoreBackup, transformScene,
-} from './transform.js';
-import { readArea, renderAreaSelection, wireAreaSelector } from './area-selector.js';
-import { attachRender } from './scene-render.js';
+  MIRRORS, SIDES, canExtract, canRotate, planExtract, planGridSize, planMirror, planResize, planRotation, planStitch,
+} from './plans.js';
+import { previewLayout, renderPreview } from './preview.js';
+import { buildSceneUpdate, countOutside } from './scene-update.js';
+import { missingLevels } from './stitch.js';
+import { extractScene, transformScene } from './transform.js';
 
 /**
  * The "Transform" tab of Scene Configuration.
@@ -13,11 +16,6 @@ import { attachRender } from './scene-render.js';
  * tab, because SceneConfig#_onChangeForm syncs all inputs sharing the changed input's name, which would include every
  * unnamed input. The tab applies its transformation directly with its own button.
  */
-
-const SIDES = ['top', 'right', 'bottom', 'left'];
-
-/** Largest size of the preview in pixels. */
-const PREVIEW = { width: 500, height: 220 };
 
 /** Width of the Scene Configuration window, which core sizes (600px) to fit only its own six tabs in one row. */
 const SHEET_WIDTH = 680;
@@ -76,7 +74,8 @@ function shortenMiscLabel() {
 }
 
 /**
- * Wire up the tab after each render that included it.
+ * Set the tab up after each render that included it, once it is first shown. Its preview loads the scene's full-size
+ * map images, which would be wasted when the window is opened for something else.
  * @param {SceneConfig} app
  * @param {HTMLElement} element
  */
@@ -84,6 +83,22 @@ function onRenderSceneConfig(app, element) {
   const tab = element.querySelector(`.tab[data-tab="${TAB_ID}"]`);
   if ( !tab || tab.dataset.nstReady ) return;
   tab.dataset.nstReady = 'true';
+  const isActive = () => tab.classList.contains('active');
+  if ( isActive() ) return setupTab(app, tab);
+  const observer = new MutationObserver(() => {
+    if ( !isActive() ) return;
+    observer.disconnect();
+    setupTab(app, tab);
+  });
+  observer.observe(tab, { attributes: true, attributeFilter: ['class'] });
+}
+
+/**
+ * Fill in the inputs, attach the event handlers and show the preview.
+ * @param {SceneConfig} app
+ * @param {HTMLElement} tab
+ */
+function setupTab(app, tab) {
   const scene = app.document;
 
   if ( !canRotate(scene) ) {
@@ -106,17 +121,9 @@ function onRenderSceneConfig(app, element) {
     other.append(option);
   }
 
-  // Undoing the last transformation
-  const backup = findBackup(scene);
-  if ( backup ) {
-    const time = backup.getFlag(MODULE_ID, 'backup').time;
-    tab.querySelector('[data-nst-restore]').hidden = false;
-    tab.querySelector('[data-nst-backup-info]').textContent = game.i18n.format(`${MODULE_ID}.Restore.Info`, {
-      name: backup.name, time: new Date(time).toLocaleString(game.i18n.lang),
-    });
-    tab.querySelector('[data-nst-restore-button]').addEventListener('click',
-      event => restore(app, backup, tab, event.currentTarget));
-  }
+  showBackup(app, tab).catch(err => {
+    console.warn(`${MODULE_ID} | Could not look for a backup of scene "${scene.name}".`, err);
+  });
 
   const updateOutside = foundry.utils.debounce(() => refreshOutside(tab, scene), 200);
   const updateSummary = foundry.utils.debounce(() => refreshSummary(tab, scene), 200);
@@ -126,13 +133,13 @@ function onRenderSceneConfig(app, element) {
     if ( SIDES.includes(side) && field(tab, 'linked').checked ) {
       for ( const s of SIDES ) if ( s !== side ) field(tab, s).value = event.target.value;
     }
-    refresh(tab, scene);
+    refresh(app, tab);
     updateOutside();
     updateSummary();
   };
   if ( canExtract(scene) ) {
     wireAreaSelector(tab, scene, () => {
-      refresh(tab, scene);
+      refresh(app, tab);
       updateSummary();
     });
   }
@@ -143,8 +150,25 @@ function onRenderSceneConfig(app, element) {
   });
   tab.querySelector('[data-nst-apply]').addEventListener('click', event => apply(app, tab, event.currentTarget));
 
-  refresh(tab, scene);
+  refresh(app, tab);
   updateSummary();
+}
+
+/**
+ * Offer undoing the last transformation, if it kept a backup copy.
+ * @param {SceneConfig} app
+ * @param {HTMLElement} tab
+ */
+async function showBackup(app, tab) {
+  const backup = await loadBackup(app.document);
+  if ( !backup || !app.isEditable ) return;
+  const time = backup.getFlag(MODULE_ID, 'backup').time;
+  tab.querySelector('[data-nst-restore]').hidden = false;
+  tab.querySelector('[data-nst-backup-info]').textContent = game.i18n.format(`${MODULE_ID}.Restore.Info`, {
+    name: backup.name, time: new Date(time).toLocaleString(game.i18n.lang),
+  });
+  tab.querySelector('[data-nst-restore-button]').addEventListener('click',
+    event => restore(app, backup, tab, event.currentTarget));
 }
 
 /**
@@ -178,6 +202,7 @@ function readState(tab) {
       gap: Math.max(0, int('gap')),
       offset: int('offset'),
       tokens: field(tab, 'tokens').checked,
+      createLevels: field(tab, 'createLevels').checked,
     },
     extract: {
       area: readArea(tab),
@@ -212,173 +237,42 @@ const crops = state => SIDES.some(s => state.padding[s] < 0);
 
 /**
  * Update sections, preview, sizes and the apply button from the current inputs.
+ * @param {SceneConfig} app
  * @param {HTMLElement} tab
- * @param {Scene} scene
  */
-function refresh(tab, scene) {
+function refresh(app, tab) {
+  const scene = app.document;
   const state = readState(tab);
+  const extracting = state.mode === 'extract';
   for ( const section of tab.querySelectorAll('[data-nst-section]') ) {
     section.hidden = section.dataset.nstSection !== state.mode;
   }
   tab.querySelector('[data-nst-crop]').hidden = !crops(state);
-  const extracting = state.mode === 'extract';
   // Extracting leaves this scene as it is, so backup and fog options don't apply
   tab.querySelector('[data-nst-options]').hidden = extracting;
   tab.querySelector('[data-nst-apply-label]').textContent = loc(extracting ? 'Extract.Create' : 'Apply');
 
-  const { width: W, height: H } = scene._source;
-  const step = gridStep(scene.grid);
-  let newStep = step;
-  let width = W;
-  let height = H;
-  let left = 0;
-  let top = 0;
-  let mapW = W;
-  let mapH = H;
-  let transform = '';
-  let otherRect = null;
-  let valid;
-  let scale;
+  const stitching = (state.mode === 'stitch') && !!state.other;
+  const missing = stitching ? missingLevels(state.other, scene) : [];
+  tab.querySelector('[data-nst-levels]').hidden = !missing.length;
+  tab.querySelector('[data-nst-missing-levels]').textContent = missing.map(l => l.name).join(', ');
+
+  let plan = null;
+  let error = '';
+  try {
+    plan = buildPlan(scene, state);
+  } catch(err) {
+    if ( !(err instanceof TransformError) ) throw err;
+    error = err.message;
+  }
   const stitchError = tab.querySelector('[data-nst-stitch-error]');
-  stitchError.hidden = true;
+  stitchError.hidden = !stitching || !error;
+  stitchError.textContent = error;
 
-  if ( state.mode === 'rotate' ) {
-    if ( state.mirror ) transform = state.mirror === 'x' ? 'scaleX(-1)' : 'scaleY(-1)';
-    else {
-      if ( state.angle !== 180 ) [width, height] = [H, W];
-      left = (width - W) / 2;
-      top = (height - H) / 2;
-      transform = `rotate(${state.angle}deg)`;
-    }
-    valid = canRotate(scene);
-  } else if ( state.mode === 'grid' ) {
-    const k = state.gridSize / scene._source.grid.size;
-    valid = (state.gridSize >= CONST.GRID_MIN_SIZE) && (k !== 1);
-    if ( valid ) {
-      width = Math.max(1, Math.round(W * k));
-      height = Math.max(1, Math.round(H * k));
-      newStep = { x: step.x * k, y: step.y * k };
-      mapW = width;
-      mapH = height;
-    }
-    // Sized to the larger of the two, so the map visibly grows or shrinks
-    scale = Math.min(PREVIEW.width / Math.max(W, width), PREVIEW.height / Math.max(H, height));
-  } else if ( state.mode === 'stitch' ) {
-    valid = false;
-    if ( state.other ) {
-      try {
-        const plan = planStitch(scene, state.other, state.stitch);
-        const r = plan.rect;
-        const a = plan.mapPoint(scene.dimensions.sceneRect.x, scene.dimensions.sceneRect.y);
-        ({ width, height } = plan.changes);
-        left = a.x - r.x;
-        top = a.y - r.y;
-        const s = plan.source.rect;
-        otherRect = { x: s.x - r.x, y: s.y - r.y, width: s.width, height: s.height };
-        valid = true;
-      } catch(err) {
-        if ( !(err instanceof TransformError) ) throw err;
-        stitchError.textContent = err.message;
-        stitchError.hidden = false;
-      }
-    }
-  } else if ( extracting ) {
-    valid = false;
-    if ( canExtract(scene) ) {
-      try {
-        const plan = planExtract(scene, state.extract.area);
-        ({ width, height } = plan.changes);
-        valid = true;
-      } catch(err) {
-        if ( !(err instanceof TransformError) ) throw err;
-      }
-    }
-  } else {
-    const p = state.padding;
-    left = Math.round(p.left * step.x);
-    top = Math.round(p.top * step.y);
-    width = W + left + Math.round(p.right * step.x);
-    height = H + top + Math.round(p.bottom * step.y);
-    valid = SIDES.some(s => p[s] !== 0) && (width >= step.x) && (height >= step.y);
-    if ( !valid ) [width, height, left, top] = [W, H, 0, 0];
-  }
-
-  // Preview: the new scene, with the current map (and an attached scene) placed on it. The preview covers both the
-  // new scene and the current map, so space that is removed stays visible, shaded, outside the new scene's edge.
-  const mapRect = { x: left, y: top, width: mapW, height: mapH };
-  const bounds = state.mode === 'pad' ? {
-    x: Math.min(0, left), y: Math.min(0, top),
-    right: Math.max(width, left + W), bottom: Math.max(height, top + H),
-  } : { x: 0, y: 0, right: extracting ? W : width, bottom: extracting ? H : height };
-  const areaW = bounds.right - bounds.x;
-  const areaH = bounds.bottom - bounds.y;
-  scale ??= Math.min(PREVIEW.width / areaW, PREVIEW.height / areaH);
-  const area = tab.querySelector('.nst-preview-area');
-  area.style.width = `${Math.round(areaW * scale)}px`;
-  area.style.height = `${Math.round(areaH * scale)}px`;
-  const position = (el, rect, outer = { x: bounds.x, y: bounds.y, width: areaW, height: areaH }) => {
-    Object.assign(el.style, {
-      left: `${((rect.x - outer.x) / outer.width) * 100}%`,
-      top: `${((rect.y - outer.y) / outer.height) * 100}%`,
-      width: `${(rect.width / outer.width) * 100}%`,
-      height: `${(rect.height / outer.height) * 100}%`,
-    });
-  };
-  const place = (el, rect, src) => {
-    position(el, rect);
-    el.style.backgroundImage = src ? `url(${JSON.stringify(src)})` : '';
-    el.classList.toggle('no-image', !src);
-  };
-  position(tab.querySelector('.nst-preview-scene'), { x: 0, y: 0, width, height });
-  const map = tab.querySelector('.nst-preview-map:not(.nst-preview-other)');
-  // The background image shows right away; the rendered map with its tiles replaces it once ready
-  place(map, mapRect, previewImage(scene));
-  attachRender(map, scene);
-  map.style.transform = transform;
-  const otherMap = tab.querySelector('.nst-preview-other');
-  otherMap.hidden = !otherRect;
-  if ( otherRect ) {
-    place(otherMap, otherRect, previewImage(state.other));
-    attachRender(otherMap, state.other);
-  }
-
-  // Shade the parts of the map outside the new scene: up to four strips around the part that is kept
-  const removing = (state.mode === 'pad') && valid && crops(state);
-  const keep = {
-    x: Math.max(0, -left), y: Math.max(0, -top),
-    right: Math.min(W, width - left), bottom: Math.min(H, height - top),
-  };
-  const strips = {
-    top: { x: 0, y: 0, width: W, height: keep.y },
-    bottom: { x: 0, y: keep.bottom, width: W, height: H - keep.bottom },
-    left: { x: 0, y: keep.y, width: keep.x, height: keep.bottom - keep.y },
-    right: { x: keep.right, y: keep.y, width: W - keep.right, height: keep.bottom - keep.y },
-  };
-  for ( const strip of tab.querySelectorAll('[data-nst-cut]') ) {
-    const rect = strips[strip.dataset.nstCut];
-    strip.hidden = !removing || (rect.width <= 0) || (rect.height <= 0);
-    if ( !strip.hidden ) position(strip, rect, { x: 0, y: 0, width: W, height: H });
-  }
-  // Choosing the area to extract: the preview shows the whole scene with a grid and the selected area
-  area.classList.toggle('nst-selecting', extracting);
-  tab.querySelector('.nst-preview-select').hidden = !extracting;
-  tab.querySelector('[data-nst-select-hint]').hidden = !extracting;
-  if ( extracting ) {
-    position(tab.querySelector('.nst-preview-scene'), { x: 0, y: 0, width: W, height: H });
-    renderAreaSelection(tab, scene, state.extract.area, scale);
-  } else tab.querySelector('.nst-preview-grid').hidden = true;
-
-  const adding = (state.mode === 'pad') && valid && SIDES.some(s => state.padding[s] > 0);
-  tab.querySelector('[data-nst-legend]').hidden = !removing && !adding;
-  tab.querySelector('[data-nst-legend="added"]').hidden = !adding;
-  tab.querySelector('[data-nst-legend="removed"]').hidden = !removing;
-
-  const describe = (w, h, s) => game.i18n.format(`${MODULE_ID}.Size.Value`, {
-    width: w, height: h, columns: Math.round(w / s.x), rows: Math.round(h / s.y),
+  renderPreview(tab, scene, previewLayout(scene, plan), {
+    other: state.other, area: extracting && canExtract(scene) ? state.extract.area : null,
   });
-  tab.querySelector('[data-nst-size="current"]').textContent = describe(W, H, step);
-  tab.querySelector('[data-nst-size="new"]').textContent = describe(width, height, newStep);
-  tab.querySelector('[data-nst-apply]').disabled = !valid;
+  tab.querySelector('[data-nst-apply]').disabled = !plan || (!extracting && !app.isEditable);
 }
 
 /**
@@ -421,8 +315,8 @@ function refreshSummary(tab, scene) {
     return;
   }
   const parts = [];
-  for ( const [documentName, collection] of Object.entries(SUMMARY) ) {
-    const count = (update[collection] ?? []).filter(d => d._id).length;
+  for ( const documentName of SUMMARY ) {
+    const count = (update[PLACEABLES[documentName]] ?? []).filter(d => d._id).length;
     if ( count ) parts.push(`${game.i18n.localize(getDocumentClass(documentName).metadata.labelPlural)} ${count}`);
   }
   const images = (update.tiles ?? []).filter(d => !d._id).length;
@@ -432,24 +326,8 @@ function refreshSummary(tab, scene) {
     : loc('Extract.Empty');
 }
 
-/** Placeables listed in the extract summary, by Document name. */
-const SUMMARY = {
-  Token: 'tokens', Wall: 'walls', AmbientLight: 'lights', AmbientSound: 'sounds', Tile: 'tiles', Drawing: 'drawings',
-  Note: 'notes', Region: 'regions',
-};
-
-/**
- * The background image of the Level the scene opens on, unless it is a video.
- * @param {Scene} scene
- * @returns {string|null}
- */
-function previewImage(scene) {
-  const level = (scene.isView && (canvas.level?.parent === scene)) ? canvas.level : scene.initialLevel;
-  const src = level?._source.background?.src;
-  if ( !src ) return null;
-  const ext = src.split('?')[0].split('.').pop().toLowerCase();
-  return ext in CONST.VIDEO_FILE_EXTENSIONS ? null : src;
-}
+/** Placeables listed in the extract summary, by Document name, in this order. */
+const SUMMARY = ['Token', 'Wall', 'AmbientLight', 'AmbientSound', 'Tile', 'Drawing', 'Note', 'Region'];
 
 /**
  * The confirmation question for a plan.
