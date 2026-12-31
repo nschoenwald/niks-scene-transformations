@@ -10,6 +10,7 @@ import { applyChanges, mapScene } from './placeables.js';
  * @property {Record<string, object[]>} creations    Creation data for the copies, by Document name. They have ids, so
  *                                                   create them with `keepId`.
  * @property {object[]} levels                       Level updates: new Levels, and the order of the existing ones.
+ * @property {Map<string, string>} levelIds          The Levels that those of the attached scene end up on.
  * @property {string[]} warnings
  */
 
@@ -41,7 +42,8 @@ export function buildStitch(scene, plan) {
   if ( !tokens ) copied.Region = copied.Region.filter(r => !other.tokens.has(r.attachment?.token));
 
   const ids = newIds(scene, copied);
-  for ( const level of other.levels ) ids.set(level.id, levelId(level.id));
+  const levelIds = new Map(other.levels.map(level => [level.id, levelId(level.id)]));
+  for ( const [from, to] of levelIds ) ids.set(from, to);
   const refs = value => remapReferences(value, ids, other.uuid, scene.uuid);
 
   for ( const [documentName, list] of Object.entries(copied) ) {
@@ -62,7 +64,7 @@ export function buildStitch(scene, plan) {
       if ( distanceScale !== 1 ) scaleRanges(documentName, d, distanceScale);
     }
   }
-  return { creations: copied, levels: newLevels(scene, missing, levelId), warnings };
+  return { creations: copied, levels: newLevels(scene, missing, levelId), levelIds, warnings };
 }
 
 /* -------------------------------------------- */

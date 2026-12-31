@@ -134,6 +134,7 @@
     "Warning": {
       "FogOverlay": "This scene has a fog overlay image on a map that isn't stretched to fill the scene. The map became a tile, so the overlay can't follow it and may no longer line up.",
       "UnknownShape": "A region shape of type \"{type}\" isn't supported and was left in place.",
+      "AttachedFog": "The attached scene has fog from Nik's Simple Fog, which wasn't copied because the fog of this scene is off. The attached map is visible.",
       "CropFailed": "The image of \"{name}\" couldn't be cut and was kept whole.",
       "PackageFolder": "The folder \"{folder}\" belongs to a module or system, whose updates would delete the images. They were saved in the world folder instead.",
       "HexModes": "Scenes with a hexagonal grid can't be rotated, mirrored or extracted from."

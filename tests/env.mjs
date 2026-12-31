@@ -56,6 +56,7 @@ Object.assign(globalThis, {
   Hooks: { once: () => 1, on() {}, off() {} },
   canvas: { scene: null },
   _loc: key => key,
+  _del: new server.data.operators.ForcedDeletion(),
   _replace: server.data.operators.ForcedReplacement.create,
   game: {
     user: { isGM: true, id: 'user000000000000', color: { css: '#ff0000' } },
@@ -106,6 +107,10 @@ export class Scene extends server.documents.BaseScene {
     const d = this.grid.calculateDimensions(this.width, this.height, this.padding);
     this.dimensions = { ...d, sceneX: d.x - this.shiftX, sceneY: d.y - this.shiftY,
       sceneRect: new Rectangle(d.x - this.shiftX, d.y - this.shiftY, this.width, this.height) };
+  }
+
+  getFlag(scope, key) {
+    return foundry.utils.getProperty(this.flags[scope] ?? {}, key);
   }
 
   async update(changes) {

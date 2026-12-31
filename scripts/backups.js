@@ -1,5 +1,6 @@
 import { MODULE_ID, PLACEABLES, TransformError, loc } from './config.js';
 import { canvasRedrawn, finishTransformation } from './canvas-sync.js';
+import { FOG_ID, getFog } from './simple-fog.js';
 
 /** Backup copies of scenes: made before a transformation, flagged with the scene they belong to. */
 
@@ -85,6 +86,9 @@ export async function restoreBackup(scene, backup, { resetFog = true, thumbnail 
   for ( const collection of [...Object.values(PLACEABLES), 'levels'] ) {
     if ( collection in data ) data[collection] = _replace(data[collection]);
   }
+  // The same for the fog of Nik's Simple Fog, or changes made since would stay among the restored ones
+  if ( data.flags?.[FOG_ID] ) data.flags[FOG_ID] = _replace(data.flags[FOG_ID]);
+  else if ( getFog(scene) ) (data.flags ??= {})[FOG_ID] = _del;
   const redrawn = canvasRedrawn(scene);
   await scene.update(data, { [MODULE_ID]: { type: 'restore' } });
   await redrawn;

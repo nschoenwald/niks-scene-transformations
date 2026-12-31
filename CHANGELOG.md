@@ -2,6 +2,11 @@
 
 All notable changes to **Nik's Scene Transformations (`niks-scene-transformations`)** are documented in this file.
 
+## [14.7.0] - 2026-12-31
+### Added
+- **Nik's Simple Fog**: The fog you reveal by hand now moves along on all levels when you rotate, mirror, crop or extend a scene or change its grid size, so revealed areas stay on the same spot of the map. Added space starts covered.
+- **Nik's Simple Fog, two scenes**: Attaching a scene brings its fog along if the fog of both scenes is on. Extracted areas keep their fog, and restoring a backup copy restores the fog too.
+
 ## [14.6.0] - 2026-12-23
 ### Added
 - **Create Missing Levels**: When you attach a scene that has more levels than this one, the missing levels are now added. Before, everything on them ended up on an existing level. Untick the new option to keep the old behavior.

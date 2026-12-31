@@ -51,6 +51,10 @@ Rotate, mirror, crop or extend a scene, change its grid size, attach another sce
   - Everything overlapping the area is copied. Walls crossing the edge are cut at the edge, and the background and foreground images are cut to the area (saved like images cut by removing space). Tokens only next to the area aren't copied. **Copy tokens** can leave tokens out.
   - The new scene takes over all settings of this one (lighting, grid, fog, sounds…), gets the name you enter and isn't added to the navigation bar. With **Open the new scene** (on by default) the window closes and the new scene opens.
   - This scene isn't changed, so there's no confirmation and no backup copy.
+- **Fog of [Nik's Simple Fog](https://github.com/nschoenwald/niks-simple-fog)**:
+  - The fog you revealed by hand moves along on all levels, so revealed areas stay on the same spot of the map. Added space starts covered, and fog in removed space is removed.
+  - When you attach a scene, its fog comes along if the fog of both scenes is on. If only this scene's fog is on, the attached map starts covered. If this scene's fog is off, the other scene's fog isn't copied and its map is visible, with a warning.
+  - An extracted area keeps its fog in the new scene. **Undo last transformation** also brings back the fog as it was.
 - **Undo last transformation**:
   - When a transformation kept a backup copy, the tab shows it with a **Restore** button.
   - Restoring brings back everything as it was before that transformation, including the ids of tokens and other placeables, so combats and links keep working. Anything added since is removed. The backup copy is deleted afterwards.
@@ -59,7 +63,7 @@ Rotate, mirror, crop or extend a scene, change its grid size, attach another sce
 - **After applying**: The **Configure** window closes, so the transformed scene is in view right away.
 - **Safety**:
   - **Keep a backup copy** (on by default) saves an untouched copy of the scene first, hidden from the navigation bar and named with the time it was made, for example "Dungeon (Backup 23:23)".
-  - **Reset fog exploration** (on by default) clears explored areas, which no longer match the map.
+  - **Reset fog exploration** (on by default) clears explored areas, which no longer match the map. This is Foundry's own fog, not the fog of Nik's Simple Fog.
   - Everything is saved in one step, so tokens don't animate, collide with walls or trigger region behaviors on the way.
   - Placeables are only deleted once everything else is saved, so nothing is lost if saving fails.
   - If the size or grid of the scene is changed while you're applying a transformation, nothing is transformed and you're asked to try again.

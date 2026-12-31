@@ -1,4 +1,6 @@
+import { loc } from './config.js';
 import { mapScene } from './placeables.js';
+import { FOG_ID, buildFog } from './simple-fog.js';
 import { buildStitch } from './stitch.js';
 
 /**
@@ -21,9 +23,10 @@ import { buildStitch } from './stitch.js';
 export function buildSceneUpdate(scene, plan) {
   const { update, warnings, deletions, outside, keptLevels } = mapScene(scene, plan);
   let creations = {};
+  let levelIds;
   if ( plan.source ) {
     const stitch = buildStitch(scene, plan);
-    creations = stitch.creations;
+    ({ creations, levelIds } = stitch);
     warnings.push(...stitch.warnings);
     if ( stitch.levels.length ) {
       const levels = new Map((update.levels ?? []).map(l => [l._id, l]));
@@ -31,6 +34,10 @@ export function buildSceneUpdate(scene, plan) {
       update.levels = Array.from(levels.values());
     }
   }
+  const fog = buildFog(scene, plan, levelIds);
+  // Replaced as a whole, because fog that ends up outside the scene is left out
+  if ( fog.levels ) update.flags = { [FOG_ID]: { levels: _replace(fog.levels) } };
+  if ( fog.attachedFogLost ) warnings.push(loc('Warning.AttachedFog'));
   return { update, warnings: Array.from(new Set(warnings)), deletions, outside, creations, keptLevels };
 }
 

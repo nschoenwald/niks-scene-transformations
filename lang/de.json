@@ -134,6 +134,7 @@
     "Warning": {
       "FogOverlay": "Diese Szene hat ein Nebel-Overlay-Bild auf einer Karte, die nicht auf die Szene gestreckt ist. Die Karte wurde zu einer Kachel, daher kann das Overlay ihr nicht folgen und passt eventuell nicht mehr.",
       "UnknownShape": "Eine Regionsform vom Typ \"{type}\" wird nicht unterstützt und blieb an ihrem Platz.",
+      "AttachedFog": "Die angehängte Szene hat Nebel von Nik's Simple Fog. Er wurde nicht kopiert, weil der Nebel dieser Szene aus ist. Die angehängte Karte ist sichtbar.",
       "CropFailed": "Das Bild von \"{name}\" konnte nicht zugeschnitten werden und blieb vollständig.",
       "PackageFolder": "Der Ordner \"{folder}\" gehört zu einem Modul oder System, dessen Updates die Bilder löschen würden. Sie wurden stattdessen im Weltordner gespeichert.",
       "HexModes": "Szenen mit Hexfeld-Raster können nicht gedreht, gespiegelt oder ausgelagert werden."

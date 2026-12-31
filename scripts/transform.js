@@ -125,7 +125,8 @@ export function extractData(scene, update, name) {
   }
   const levelChanges = new Map((levels ?? []).map(l => [l._id, l]));
   for ( const level of data.levels ) foundry.utils.mergeObject(level, levelChanges.get(level._id) ?? {});
-  foundry.utils.mergeObject(data, changes);
+  // The fog of Nik's Simple Fog comes as a replacement of the old one
+  foundry.utils.mergeObject(data, changes, { applyOperators: true });
 
   // Regions go with the token they're attached to, as when a token is deleted
   const has = (collection, id) => data[collection].some(d => d._id === id);
